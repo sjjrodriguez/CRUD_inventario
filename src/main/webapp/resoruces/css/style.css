@@ -1,0 +1,36 @@
+/* Cambiar fondo de página */
+body {
+    background-color: #f4f6f8;
+}
+
+/* Encabezado de tabla */
+.ui-datatable thead th {
+    background: #ff9800 !important;
+    color: white !important;
+}
+
+/* Filas pares */
+.ui-datatable tbody tr:nth-child(even) {
+    background-color: #fff3e0 !important;
+}
+
+/* Botón Agregar */
+.ui-button.ui-button-success {
+    background: #4caf50 !important;
+    border: none !important;
+    color: white !important;
+}
+
+/* Botón Eliminar */
+.ui-button.ui-button-danger {
+    background: #f44336 !important;
+    border: none !important;
+    color: white !important;
+}
+
+/* Botón Buscar */
+.ui-button {
+    background: #2196f3 !important;
+    border: none !important;
+    color: white !important;
+}

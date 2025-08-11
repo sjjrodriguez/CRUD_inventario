@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core">
+<h:head>
+    <title>Inventario CRUD</title>
+</h:head>
+<h:body>
+
+<h:form id="formMain">
+    <h2>Inventario de Productos</h2>
+
+    <p:commandButton value="Agregar Producto" icon="pi pi-plus"
+                     actionListener="#{productoBean.limpiarFormulario}"
+                     oncomplete="PF('dlgProducto').show()"
+                     update=":formDialog" style="margin-left:10px;" />
+
+    <p:commandButton value="Exportar a Excel" icon="pi pi-file-excel"
+                     styleClass="ui-button-success" ajax="false" >
+        <p:dataExporter type="xlsx" target="tabla" fileName="productos" pageOnly="false"/>
+    </p:commandButton>
+
+    <!-- FILTROS encima de la tabla -->
+    <p:panelGrid columns="" style="margin-top:10px; margin-bottom:8px; width:100%;">
+        <h:outputLabel value="Nombre:" style="text-align:right; padding-right:2px;" />
+        <p:inputText value="#{productoBean.buscar}" >
+            <p:ajax event="keyup" delay="350" update="tabla" />
+        </p:inputText>
+
+        <h:outputLabel value="Precio:" style="text-align:right; padding-right:6px;" />
+        <p:selectOneMenu value="#{productoBean.rangoPrecio}" style="width:200px;">
+            <f:selectItem itemLabel="Todos" itemValue="" />
+            <f:selectItem itemLabel="0 - 1M" itemValue="0-1000000" />
+            <f:selectItem itemLabel="1M - 3M" itemValue="1000000-3000000" />
+            <f:selectItem itemLabel="+5M" itemValue="5000000+" />
+            <p:ajax update="tabla" />
+        </p:selectOneMenu>
+
+        <h:outputLabel value="Cantidad:" style="text-align:right; padding-right:6px;" />
+        <p:inputText value="#{productoBean.filtroCantidad}">
+            <p:ajax event="keyup" delay="350" update="tabla" />
+        </p:inputText>
+    </p:panelGrid>
+
+    <!-- TABLA usa la lista filtrada -->
+    <p:dataTable id="tabla" value="#{productoBean.listaProductosFiltrada}" var="p"
+                 style="margin-top:6px;" paginator="true" rows="8">
+
+        <p:column headerText="Nombre">
+            <h:outputText value="#{p.nombre}" />
+        </p:column>
+
+        <p:column headerText="Precio">
+            <h:outputText value="#{p.precio}">
+                <f:convertNumber groupingUsed="true" maxFractionDigits="2" />
+            </h:outputText>
+        </p:column>
+
+        <p:column headerText="Cantidad">
+            <h:outputText value="#{p.cantidad}" />
+        </p:column>
+
+        <p:column headerText="Acciones" exportable="false">
+            <p:commandButton icon="pi pi-pencil" title="Editar"
+                             update=":formDialog"
+                             actionListener="#{productoBean.editar(p)}"
+                             oncomplete="PF('dlgProducto').show()" />
+            <p:commandButton icon="pi pi-trash" title="Eliminar"
+                             actionListener="#{productoBean.prepararEliminar(p)}"
+                             update=":formConfirmar:confirmDialog"
+                             oncomplete="PF('dlgConfirmar').show()"
+                             styleClass="ui-button-danger" />
+        </p:column>
+    </p:dataTable>
+</h:form>
+
+<!-- Growl -->
+<h:form id="formGrowl" prependId="false">
+    <p:growl id="growlMensajes" showDetail="true" showSummary="true" life="4000" />
+</h:form>
+
+<!-- Confirmación de eliminar (form separado) -->
+<h:form id="formConfirmar">
+    <p:confirmDialog id="confirmDialog" widgetVar="dlgConfirmar" header="Confirmación"
+                     message="¿Estás seguro que deseas eliminar este producto?"
+                     closable="false" modal="true" width="420">
+        <p:commandButton value="Sí" icon="pi pi-check" styleClass="ui-button-danger"
+                         actionListener="#{productoBean.eliminarSeleccionado}"
+                         update=":formMain:tabla :formGrowl:growlMensajes"
+                         oncomplete="PF('dlgConfirmar').hide()" />
+        <p:commandButton value="No" icon="pi pi-times" styleClass="ui-button-secondary"
+                         onclick="PF('dlgConfirmar').hide()" type="button" />
+    </p:confirmDialog>
+</h:form>
+
+<!-- DIALOG AGREGAR / EDITAR -->
+<h:form id="formDialog" prependId="false">
+    <p:dialog id="dlgProducto" header="Producto" widgetVar="dlgProducto"
+              modal="true" resizable="false" width="420"
+              onHide="#{productoBean.limpiarFormulario()}">
+
+        <h:panelGrid columns="2" cellpadding="7" columnClasses="labelColumn, fieldColumn" style="width:100%">
+            <h:outputLabel for="nombre" value="Nombre:" />
+            <p:inputText id="nombre" value="#{productoBean.producto.nombre}" required="true"
+                         requiredMessage="El nombre es obligatorio">
+                <f:validateRegex pattern=".*\S.*" />
+            </p:inputText>
+
+            <h:outputLabel for="precio" value="Precio:" />
+            <p:inputNumber id="precio" value="#{productoBean.producto.precio}" required="true"
+                           minValue="1" decimalPlaces="2" />
+
+            <h:outputLabel for="cantidad" value="Cantidad:" />
+            <p:inputNumber id="cantidad" value="#{productoBean.producto.cantidad}" required="true"
+                           minValue="1" decimalPlaces="0" />
+        </h:panelGrid>
+
+        <p:separator />
+
+        <p:commandButton value="Guardar" actionListener="#{productoBean.guardar}"
+                         update=":formMain:tabla :formGrowl:growlMensajes"
+                         process="@form"
+                         oncomplete="if (!args.validationFailed) PF('dlgProducto').hide();"
+                         styleClass="ui-button-success" />
+
+        <p:commandButton value="Cancelar" actionListener="#{productoBean.limpiarFormulario}"
+                         onclick="PF('dlgProducto').hide()" update="@form" styleClass="ui-button-secondary" />
+    </p:dialog>
+</h:form>
+
+<style>
+.labelColumn { width: 30%; text-align: right; padding-right: 10px; }
+.fieldColumn { width: 70%; }
+</style>
+
+</h:body>
+</html>
